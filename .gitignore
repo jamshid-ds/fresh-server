@@ -1,0 +1,15 @@
+/target
+/data
+/docs
+*.db
+*.db-journal
+*.db-wal
+*.db-shm
+.env
+.env.local
+.DS_Store
+
+# Tmp test artifacts
+/tmp
+*.log
+

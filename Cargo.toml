@@ -1,0 +1,68 @@
+[package]
+name = "fresh-server"
+version = "0.1.0"
+edition = "2021"
+rust-version = "1.80"
+description = "Fresh backend — trust anchor for Magisk-based device fleet"
+publish = false
+
+[[bin]]
+name = "fresh-server"
+path = "src/main.rs"
+
+[dependencies]
+# HTTP
+axum = "0.7"
+tokio = { version = "1", features = ["full"] }
+tower = "0.5"
+tower-http = { version = "0.6", features = ["trace", "timeout"] }
+
+# Serde
+serde = { version = "1", features = ["derive"] }
+serde_json = "1"
+
+# Logging
+tracing = "0.1"
+tracing-subscriber = { version = "0.3", features = ["env-filter", "json"] }
+
+# DB
+sqlx = { version = "0.8", default-features = false, features = [
+    "runtime-tokio",
+    "sqlite",
+    "macros",
+    "migrate",
+] }
+
+# Crypto
+x25519-dalek = { version = "2", features = ["getrandom", "static_secrets"] }
+ed25519-dalek = { version = "2", features = ["rand_core"] }
+hkdf = "0.12"
+hmac = "0.12"
+sha2 = "0.10"
+aes-gcm = "0.10"
+rand = "0.8"
+rand_core = { version = "0.6", features = ["getrandom"] }
+subtle = "2"
+zeroize = { version = "1", features = ["zeroize_derive"] }
+
+# Misc
+base64 = "0.22"
+thiserror = "1"
+anyhow = "1"
+hex = "0.4"
+clap = { version = "4", features = ["derive"] }
+time = { version = "0.3", features = ["serde", "formatting"] }
+
+[dev-dependencies]
+tokio = { version = "1", features = ["full", "test-util"] }
+reqwest = { version = "0.12", default-features = false, features = ["json", "blocking", "rustls-tls"] }
+tempfile = "3"
+
+[[example]]
+name = "device_sim"
+path = "examples/device_sim.rs"
+
+[profile.release]
+lto = "thin"
+codegen-units = 1
+strip = "symbols"
