@@ -5,6 +5,7 @@ use axum::{
     response::IntoResponse,
 };
 use base64::{engine::general_purpose::STANDARD as B64, Engine};
+use zeroize::Zeroizing;
 
 use crate::{
     crypto::ceremony::hmac_verify,
@@ -52,11 +53,13 @@ pub async fn post_report(
         return Err(ApiError::Forbidden);
     }
 
-    // Seed must be present (device completed registration).
-    let seed = device.seed.as_deref().ok_or(ApiError::Unauthorized)?;
+    // Seed must be present (device completed registration). Wrap in
+    // Zeroizing per spec §10.2 — seed is wiped from RAM after MAC check.
+    let seed_raw = device.seed.as_deref().ok_or(ApiError::Unauthorized)?;
+    let seed = Zeroizing::new(seed_raw.to_vec());
 
     // Constant-time HMAC verify. Opaque rejection on mismatch.
-    if !hmac_verify(seed, &body, &mac) {
+    if !hmac_verify(&seed, &body, &mac) {
         return Err(ApiError::Unauthorized);
     }
 

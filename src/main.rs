@@ -154,6 +154,12 @@ async fn serve(config: Config) -> Result<()> {
         ed25519_verify = %B64.encode(signer.ed25519_verify_key()),
         "server public keys"
     );
+    if config.enable_dev_endpoints {
+        tracing::warn!(
+            "ENABLE_DEV_ENDPOINTS=1 — /dev/* helper routes are mounted. \
+             Never run this configuration in production."
+        );
+    }
 
     let state = AppState {
         db: db_pool,

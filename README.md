@@ -51,6 +51,7 @@ All configuration is via environment variables. Defaults live in
 | `REGISTRATION_THRESHOLD`  | `10`                                 | Registrations per `device_token` before state → `requires_review`.   |
 | `RUST_LOG`                | `fresh_server=info,tower_http=info`  | `tracing_subscriber::EnvFilter` directive.                           |
 | `LOG_FORMAT`              | (compact)                            | Set to `json` for structured logs.                                   |
+| `ENABLE_DEV_ENDPOINTS`    | `0`                                  | When `1`/`true`/`yes`, mounts `/dev/*` helper routes (see §16).      |
 
 `.env.example` is the canonical list. SQLite file is auto-created with WAL
 journaling and `foreign_keys=ON`. Migrations in `migrations/` run on every
@@ -408,8 +409,10 @@ src/
     payload.rs              # GET /api/payload
     script.rs               # GET /api/script
     report.rs               # POST /api/report
+    dev.rs                  # DEV-ONLY /dev/* helper endpoints (§15)
 examples/
   device_sim.rs             # client-side simulator (register/fetch/report)
+dev.md                      # colleague-facing reference for /dev/*
 tests/
   ceremony.rs               # happy path + unknown-token rejection
   endpoints.rs              # full lifecycle + approve/block CLI
@@ -627,6 +630,26 @@ Not supported. The serial is pinned on first ceremony; mismatch returns
 
 ---
 
-## 15. License
+## 15. `/dev/*` LAN helper endpoints
+
+Gated behind `ENABLE_DEV_ENDPOINTS=1`. These routes move the crypto that
+the real device performs to the server, so a human with only `curl` can
+drive the full flow over a LAN. **Never enable in production** — anyone
+with network access can extract seeds and decrypted payloads.
+
+| Route                            | Replaces                                          |
+|----------------------------------|---------------------------------------------------|
+| `POST /dev/ceremony`             | Device-side ECDH + HKDF. Idempotent.              |
+| `GET  /dev/fetch?serial=X`       | `/api/fresh` + `/api/payload` + `/api/script`, with signatures pre-verified and payload pre-decrypted. |
+| `POST /dev/report?serial=X`      | `/api/report` with the HMAC computed server-side. |
+| `GET  /dev/device?device_id=X`   | Raw inspection of the `devices` row.              |
+
+When the flag is off, all four routes return `404`. When on, a `WARN`
+line is logged at startup. See `dev.md` for the colleague-facing
+reference with worked examples.
+
+---
+
+## 16. License
 
 Proprietary. All rights reserved.

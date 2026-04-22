@@ -6,6 +6,11 @@ pub struct Config {
     pub bind_addr: String,
     pub server_keys_path: String,
     pub registration_threshold: u32,
+    /// When true, `/dev/*` helper endpoints are mounted. These bypass the
+    /// normal client-side crypto so humans can drive the flow with curl.
+    /// NEVER enable in production — anyone on the network can extract
+    /// seeds and decrypted payloads.
+    pub enable_dev_endpoints: bool,
 }
 
 impl Config {
@@ -20,6 +25,10 @@ impl Config {
             registration_threshold: env_or("REGISTRATION_THRESHOLD", "10")
                 .parse()
                 .context("REGISTRATION_THRESHOLD must be a non-negative integer")?,
+            enable_dev_endpoints: matches!(
+                env_or("ENABLE_DEV_ENDPOINTS", "0").as_str(),
+                "1" | "true" | "yes"
+            ),
         })
     }
 }
